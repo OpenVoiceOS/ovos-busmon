@@ -125,7 +125,7 @@ _LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
 def _auth_configured() -> bool:
     return bool(TOKEN or USERNAME or PASSWORD)
 
-STATIC_DIR = Path(__file__).parent.parent / "static"
+STATIC_DIR = Path(__file__).parent / "static"
 
 # Global ring buffer and SSE subscriber set
 _buffer: RingBuffer = RingBuffer(maxlen=BUFFER_SIZE)

@@ -33,12 +33,12 @@ no restrictions. For this and other connection problems, see
 
 ### Mode 1: fully in-browser (zero server)
 
-Open `static/index.html` directly, or deploy it to GitHub Pages.
+Open `ovos_busmon/static/index.html` directly, or deploy it to GitHub Pages.
 The page opens a WebSocket **directly to the OVOS messagebus** (`ws://localhost:8181/core` by default).
 Set the host, port, and path in the connection panel or with query parameters:
 
 ```
-file:///path/to/static/index.html?host=192.168.1.10&port=8181&path=/core
+file:///path/to/ovos_busmon/static/index.html?host=192.168.1.10&port=8181&path=/core
 ```
 
 This works whenever the browser can reach the bus, on the same machine as OVOS

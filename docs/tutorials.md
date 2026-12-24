@@ -24,7 +24,7 @@ You can also set the target in the web address. Add `?host=`, `?port=`, and
 `?path=` to the URL:
 
 ```
-file:///path/to/static/index.html?host=192.168.1.10&port=8181&path=/core
+file:///path/to/ovos_busmon/static/index.html?host=192.168.1.10&port=8181&path=/core
 ```
 
 The stream starts when the browser reaches the bus. This works on the OVOS
