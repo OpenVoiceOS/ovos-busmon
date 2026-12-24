@@ -104,6 +104,7 @@ def _make_bus(host: str, port: int):
 OVOS_BUS_HOST = os.getenv("OVOS_BUS_HOST", "localhost")
 OVOS_BUS_PORT = int(os.getenv("OVOS_BUS_PORT", "8181"))
 BUFFER_SIZE = int(os.getenv("BUFFER_SIZE", "2000"))
+RECONNECT_DELAY = 5.0  # seconds between two looks at the connection
 
 # No default credentials. Auth is OFF unless a token or a username/password is
 # configured. The old code defaulted both to "ovos" (and read the shell's
@@ -217,6 +218,23 @@ def _capture_session(m):
         return None, {}
 
 
+async def _keep_connected(bus) -> None:
+    """Connect an AsyncMessageBusClient, and connect it again after each drop.
+
+    Its connect() returns only when the bus answers, and the client does not
+    reconnect by itself. The threaded client does both on its own.
+    """
+    connected = False
+    while True:
+        if not connected or not _bus_is_connected(bus):
+            try:
+                await bus.connect()
+                connected = True
+            except Exception:
+                connected = False
+        await asyncio.sleep(RECONNECT_DELAY)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global _capture_bus
@@ -253,17 +271,22 @@ async def lifespan(app: FastAPI):
         asyncio.create_task(_broadcast_to_sse(payload.to_dict()))
 
     bus.on("message", _on_raw)
-    try:
-        await bus.connect()
-    except Exception:
-        pass  # allow startup even if bus is not available
-    # Inject/chat reuse this persistent bus (it reconnects on its own);
-    # never a throwaway per-request client.
+    connector = None
+    if isinstance(bus, _ThreadedBusClientAdapter):
+        try:
+            await bus.connect()
+        except Exception:
+            pass  # allow startup even if bus is not available
+    else:
+        connector = asyncio.create_task(_keep_connected(bus))
+    # Inject/chat reuse this persistent bus; never a throwaway per-request client.
     _capture_bus = bus
     try:
         yield
     finally:
         _capture_bus = None
+        if connector is not None:
+            connector.cancel()
         bus.remove("message", _on_raw)
         try:
             await bus.close()
