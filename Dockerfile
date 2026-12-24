@@ -5,7 +5,6 @@ WORKDIR /build
 
 COPY pyproject.toml ./
 COPY ovos_busmon/ ./ovos_busmon/
-COPY static/ ./static/
 
 RUN pip install --no-cache-dir build && \
     python -m build --wheel --outdir /dist
@@ -20,9 +19,6 @@ WORKDIR /app
 # Install the built wheel
 COPY --from=builder /dist/*.whl /tmp/
 RUN pip install --no-cache-dir --pre /tmp/*.whl && rm /tmp/*.whl
-
-# Copy static UI
-COPY --from=builder /build/static /app/static
 
 # Drop to non-root
 RUN adduser --disabled-password --gecos '' busmon
