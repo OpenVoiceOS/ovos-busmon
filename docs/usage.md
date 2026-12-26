@@ -144,7 +144,7 @@ The **Tools** menu holds these items:
 | Export JSON | Writes `bus_messages.json` |
 | Save offline copy | Writes `ovos-busmon.html`, the page with its messages |
 | Clear buffer | Removes all messages from the page, after a confirmation |
-| Pause on filter match | Pauses when an incoming message matches the filters or the chip |
+| Pause on filter match | Pauses when an incoming message matches all the filters and the chip that you set |
 | Keep N msgs | Sets the size of the page buffer |
 
 With **Pause on filter match**, the matched message stays in the buffer. The log shows it
@@ -236,7 +236,7 @@ The chat sends `lang` `en-US`, unless the Session editor sets a different `lang`
 | `speak` or `ovos.utterance.speak` | The utterance, as a reply |
 | `complete_intent_failure` | `No response (complete_intent_failure)` |
 | `mycroft.skill.handler.complete`, with no reply before it | `(handled — no spoken reply)` |
-| None of them in the time limit | `no spoken reply received (the turn may have used a screen or media)` |
+| None of them in the time limit, or before you send the next turn of that session | `no spoken reply received (the turn may have used a screen or media)` |
 
 A core that sends `ovos.intent.unmatched` sends `complete_intent_failure` only as a marked
 legacy copy. The service does not show that copy

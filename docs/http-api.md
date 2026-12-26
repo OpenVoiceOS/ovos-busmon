@@ -60,7 +60,7 @@ and the frame, see [What service mode changes](usage.md#what-service-mode-change
 - `limit`: a number from 1 to 10000.
 
 `limit` keeps the latest matches, not the oldest. A script that polls with `since_id` and
-`limit` can miss messages. To miss none, do not set `limit`.
+`limit` can miss messages. Do not set `limit` in such a script. The script still misses messages when more than `BUFFER_SIZE` messages arrive between two polls.
 
 ```bash
 curl -s 'http://127.0.0.1:8005/api/messages?limit=10'
