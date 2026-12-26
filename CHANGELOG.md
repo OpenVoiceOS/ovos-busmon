@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.1a25](https://github.com/OpenVoiceOS/ovos-busmon/tree/0.1.1a25) (2026-12-26)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-busmon/compare/0.1.1a24...0.1.1a25)
+
+**Merged pull requests:**
+
+- docs: rewrite the README and add a docs folder [\#70](https://github.com/OpenVoiceOS/ovos-busmon/pull/70) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.1.1a24](https://github.com/OpenVoiceOS/ovos-busmon/tree/0.1.1a24) (2026-09-26)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-busmon/compare/0.1.1a23...0.1.1a24)
