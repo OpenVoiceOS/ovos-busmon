@@ -55,9 +55,9 @@ service.
 
 `ovos-busmon` can send any message onto the bus. Do not expose it to the public internet.
 
-Authentication is off until you set `BUSMON_TOKEN`, or `BUSMON_USERNAME` and
-`BUSMON_PASSWORD`. The `ovos-busmon` command does not start on a non-loopback address
-without authentication.
+Authentication is off when `BUSMON_TOKEN`, `BUSMON_USERNAME` and `BUSMON_PASSWORD` are all
+empty. Set `BUSMON_TOKEN`, or set `BUSMON_USERNAME` and `BUSMON_PASSWORD` together. The
+`ovos-busmon` command does not start on a non-loopback address without authentication.
 
 ## Documentation
 

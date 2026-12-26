@@ -115,9 +115,10 @@ not have them. A `lang` in the object has priority over the `lang` of the body.
 | 401 | No valid token or password |
 | 422 | A body or a parameter is not valid, or `utterance` or `session_id` is empty |
 | 500 | The service cannot build the chat message |
-| 503 | The service has no bus connection, or the send failed |
+| 503 | The service has no bus connection, or the send took more than 10 seconds |
 
-The service waits 10 seconds for a send before it answers 503.
+Status 202 does not prove that the bus got the message. When the connection closes during a
+send, the service writes the error to its log and still answers 202.
 
 ---
 [← Configuration](configuration.md) · [Home](index.md) · [Next →](troubleshooting.md)

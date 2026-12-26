@@ -58,7 +58,9 @@ The page loads the messages that the service holds, then shows each message that
 3. Click the **speech** chip. The log shows the speech messages only.
 4. Click **Clear**.
 5. Click the session id in one row. The log shows that session only.
-6. Click **Group by session**. Each group holds the messages of one session.
+6. Click **Group by session**. Messages with the same `context.ident` or
+   `context.utterance_id` go into one group. A message without these values goes into the
+   group of its session.
 7. Click a row. It opens a set of buttons.
 8. Click **message.data**, **message.context** or **session** to read the JSON.
 

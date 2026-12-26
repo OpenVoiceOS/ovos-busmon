@@ -158,14 +158,15 @@ A saved offline copy shows its messages and never connects to a bus.
 
 ## Keyboard
 
-The shortcuts do not work while a text field, a list or a button has the focus.
+The shortcuts `/`, `p` and `g` do not work while a text field, a list or a button has the
+focus. `Escape` closes the open panels wherever the focus is.
 
 | Key | Action |
 |---|---|
 | `/` | Focus the search field |
 | `p` | Pause or resume |
 | `g` | Switch between the flat view and the grouped view |
-| `Escape` | Close the Tools menu, the inject panel and the Session panel. In a text field, leave the field |
+| `Escape` | Close the Tools menu, the inject panel and the Session panel. When all three are closed, leave a text field |
 
 The **◐** button switches between the light and the dark theme. The browser keeps the
 choice.
