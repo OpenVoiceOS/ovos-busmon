@@ -1,227 +1,284 @@
-# Using ovos-busmon
+# Usage
+<!-- agent-hint
+covers: reference for each part of the web page, its limits and its two connection modes
+source: static/index.html, ovos_busmon/service.py, ovos_busmon/buffer.py
+generated: no
+verify: python3 docs/check_examples.py
+see: tutorials.md, http-api.md
+-->
 
-`ovos-busmon` streams every message on the OVOS messagebus to a browser. There
-you can filter and inspect the log, trace an interaction, inject a message, and
-chat with the assistant. This page is a reference for each part of the UI. For
-installation and the transport modes, see the [README](../README.md). For a
-step-by-step walkthrough, see the [tutorials](tutorials.md).
+This page describes each part of the web page. Read it to find what a control does.
 
-## The now line
+## Connection modes
 
-A single line at the top says what the assistant is doing right now. It reads
-the latest meaningful traffic and shows one of six states: *Live* (idle,
-waiting for traffic), *Heard* (an utterance came in), *Thinking* (the pipeline
-is matching an intent), *Working* (a skill handler is running), *Speaking*
-(output goes out), or *Didn't understand* (an error). Use it to see the
-assistant's state at a glance without reading the stream.
+At load, the page asks its own address for `api/status`. An answer selects service mode.
+No service selects direct mode. A 401 answer shows an authentication error.
 
-## The live log
+| Badge | Meaning |
+|---|---|
+| `SSE (service)` | Service mode, connected to the service |
+| `SSE error — reconnecting…` | Service mode, the page lost the service |
+| `Auth failed — check token` | The service refused the token |
+| `WS → <url>` | Direct mode, connected to the bus |
+| `WS error` | Direct mode, the WebSocket failed |
+| `WS closed — reconnecting in 3s…` | Direct mode, the connection closed |
+| `Offline snapshot · <n> messages` | A saved offline copy |
 
-The default view is a dense, DevTools-style log: one monospace row per bus
-message, with the time, type, a short detail, the session, and the
-source-to-destination route. A color on the left edge of the row marks the
-category, and an **error** row gets a red edge instead.
+In service mode, a red banner shows when the service has no connection to the messagebus.
 
-Click a row to expand its `data`, `context`, and `session` payloads as
-highlighted JSON, inline below the row. **Copy JSON** copies the whole
-message. While a row is expanded, the log freezes: new traffic queues instead
-of scrolling the row away, and rendering resumes when you collapse it.
+## Status line
 
-![Desktop: the dense log](img/flat-stream.png)
+The line above the toolbar shows the latest step of the assistant. It looks back over the
+latest 40 messages for one that belongs to a category.
 
-![Mobile: the dense log](img/flat-stream-mobile.png)
+| State | Category of that message |
+|---|---|
+| **Waiting for the bus…** | The page holds no message |
+| **Heard** | heard |
+| **Thinking** | intents |
+| **Working** | skills |
+| **Speaking** | speech |
+| **Didn't understand** | errors |
+| **Live** | None of the categories |
 
-![Desktop: an expanded row with highlighted JSON](img/message-detail.png)
+The state **Didn't understand** shows for each message of the errors category, not only for
+an intent failure.
 
-![Mobile: an expanded row with highlighted JSON](img/message-detail-mobile.png)
+## The log
 
-### Firehose control (noise)
+Each row is one message: time, type, one detail, session id, source and destination. The
+color of the left edge shows the category.
 
-High-frequency plumbing, such as sensor polling, sync heartbeats, enclosure
-animation, mic level updates, and IPC traffic, is muted by default so it does
-not drown the messages you care about. The **Show noise** button reveals it,
-shows a live count, and toggles back to hide it again.
+![Desktop: the log](img/flat-stream.png)
 
-Consecutive rows that are true duplicates coalesce into one row with a **×N**
-count next to the type, so a burst reads as a single line instead of a wall of
-duplicates. Two rows coalesce only when the type, the session, and the data all
-match. Rows with a different session or different data stay separate, so the log
-never hides a distinct message behind a count.
+![Mobile: the log](img/flat-stream-mobile.png)
 
-### Filtering
+Rows that follow each other become one row with a **×N** count. This occurs only when type,
+session, source, destination and data are all equal. The `context` is not compared. The row
+shows the latest message of the run.
 
-The filter bar filters the visible log. It does not discard anything from the
-capture buffer.
+### An open row
 
-- **Category chips**: all, heard, intents, skills, speech, errors. Each
-  chip shows a live count. **all** clears the chip filter.
-- **Type (glob)**: glob patterns, for example `ovos.*`, `recognizer_loop:*`, or
-  `speak`.
-- **Search content**: full-text across type, data, context and session.
-- **Session**, **Source**, **Destination**: match that field.
-- **Order**: newest first (the default) or oldest first.
-- **Clear**: reset every filter and the selected chip.
+Click a row, or focus it and press `Enter` or `Space`. The row opens these controls:
 
-Click-to-filter works on every row: click a **type** to watch that topic,
-a **session** to inspect it, or a **source** or **destination** to filter that
-route. Active filters render as removable tags above the log.
+- **Copy JSON** copies the message record to the clipboard. The button does nothing when the
+  browser gives the page no clipboard access.
+- **Resend** sends the message onto the bus again, with its data, context and session.
+- **Edit & send** loads the message into the inject panel.
+- **Load session** loads the session of the message into the Session editor. A message with
+  no session has no such button.
+- **message.data**, **message.context** and **session** show each part as JSON.
 
-![Desktop: a chip filters the log to speak messages](img/filter-speak.png)
+While a row is open, incoming messages do not redraw the log. The status bar says
+`collapse the open message to resume the live view`.
 
-![Mobile: a chip filters the log to speak messages](img/filter-speak-mobile.png)
+![Desktop: an open row](img/message-detail.png)
 
-### Buffer, pause, and the Tools menu
+![Mobile: an open row](img/message-detail-mobile.png)
 
-The client keeps a bounded buffer. The default is 5000 messages, and you set
-the size from the **Tools** menu. The client drops the oldest messages first,
-and the status bar shows how many it dropped.
+## Categories
 
-**Pause** stops ingestion. In the **Tools** menu, **Pause on filter match**
-stops the log the instant an incoming message matches the active filters, to
-catch one specific message live without losing it to scrollback.
+Each message type goes into one category. The page tests the categories from the top of
+this table. The first match wins. The match ignores letter case.
 
-The **Tools** menu also holds **Export JSONL**, **Export JSON**, **Save
-offline copy**, and **Clear buffer**.
+| Chip | The message type |
+|---|---|
+| errors | contains `error`, `failure` or `exception` |
+| heard | is `recognizer_loop:utterance` |
+| speech | contains `speak`, `audio` or `tts` |
+| intents | contains `intent`, `padatious`, `adapt` or `common_query`, or starts with `ovos.pipeline` |
+| skills | starts with `skill`, or contains `.activate`, `mycroft.skill` or `handler` |
 
-#### Two buffers, not one
+The chip **all** shows each category, and the messages that match none. Each chip shows the
+count of its messages in the page buffer, muted messages included.
 
-There are two independent caps on how much traffic the monitor holds.
+The topic `ovos.utterance.handle` is not in the heard category. The topic
+`ovos.intent.unmatched` is in the intents category, not in the errors category.
 
-- **Client buffer.** Set from the **Tools** menu. Default 5000 messages. It
-  caps what the browser renders and exports in direct-WebSocket mode (Mode
-  1).
-- **Server ring buffer.** Set with the `BUFFER_SIZE` environment variable.
-  Default 2000 messages. It backs `/api/messages`, `/api/export`, and
-  `/api/status` in service mode (Mode 2).
+![Desktop: the speech chip filters the log](img/filter-speak.png)
 
-The two caps do not share a value. See the [README configuration
-table](../README.md#configuration) for the server-side variable.
+![Mobile: the speech chip filters the log](img/filter-speak-mobile.png)
 
-### Keyboard shortcuts
+## Muted messages
 
-The shortcuts work only when focus is on the page, not inside a text field.
+Some message types arrive very often. The log hides the types that match these patterns:
+
+- `ovos.phal.sensor`
+- `ovos.phal.sensor.*`
+- `*.sync`
+- `enclosure.mouth.*`
+- `enclosure.eyes.*`
+- `ovos.phal.nm.*`
+- `mycroft.mic.*`
+- `ovos.ipc.*`
+
+**Show noise** shows them, with their count. Text in the type field also shows the muted
+messages that match it. A message that you send can be muted, for example
+`mycroft.mic.listen`.
+
+## Filters
+
+The filters hide rows. They do not remove messages from the buffer.
+
+| Field | Match |
+|---|---|
+| Type | The full message type. `*` matches any text and `?` matches one character. Letter case is ignored |
+| Search content | A part of the type, data, context, session id, source or destination |
+| Session, Source, Destination | A part of that field. Letter case is ignored |
+| Order | `newest` or `oldest` first, in the flat view |
+
+Click a type, session id, source or destination in a row to filter by that value. Click the
+same value again to remove the filter. Each active filter shows as a tag above the log.
+**Clear** removes all filters and selects the **all** chip.
+
+## Pause and the Tools menu
+
+**Pause** stops the redraw for incoming messages. The page continues to keep them. A change
+of a filter redraws the log with them. **Resume** starts the live view again.
+
+The **Tools** menu holds these items:
+
+| Item | Effect |
+|---|---|
+| Export JSONL | Writes `bus_messages.jsonl` |
+| Export JSON | Writes `bus_messages.json` |
+| Save offline copy | Writes `ovos-busmon.html`, the page with its messages |
+| Clear buffer | Removes all messages from the page, after a confirmation |
+| Pause on filter match | Pauses when an incoming message matches all the filters and the chip that you set |
+| Keep N msgs | Sets the size of the page buffer |
+
+With **Pause on filter match**, the matched message stays in the buffer. The log shows it
+at the next redraw, for example after **Resume**. Set a filter or a chip first.
+
+In direct mode, the exports hold the page buffer. In service mode, **Export JSONL** and
+**Export JSON** hold the service buffer. **Clear buffer** does not clear the service buffer,
+so a page reload loads the messages again.
+
+A saved offline copy shows its messages and never connects to a bus.
+
+## Keyboard
+
+The shortcuts `/`, `p` and `g` do not work while a text field, a list or a button has the
+focus. `Escape` closes the open panels wherever the focus is.
 
 | Key | Action |
 |---|---|
 | `/` | Focus the search field |
-| `p` | Pause or resume the log |
-| `g` | Toggle group by session |
+| `p` | Pause or resume |
+| `g` | Switch between the flat view and the grouped view |
+| `Escape` | Close the Tools menu, the inject panel and the Session panel. When all three are closed, leave a text field |
 
-### Theme
-
-The **◐** button at `#theme-toggle` switches between light and dark theme.
-The choice persists in the browser's local storage.
+The **◐** button switches between the light and the dark theme. The browser keeps the
+choice.
 
 ## Group by session
 
-**Group by session** groups the flat stream by session id. When a session id is
-absent, it falls back to an utterance-correlation id in `context`. One
-interaction then reads as a single expandable trace: utterance, then pipeline
-match, then skill handler, then speak output. Each step carries the same color
-dot as the flat stream: Heard, Intent, Skill, Speech, Error, or Other.
+**Group by session** puts the messages into groups. The group of a message is the first of
+these values that it has: `context.ident`, `context.utterance_id`, the session id. A message
+with none of them goes into the `ungrouped` group.
 
-![Desktop: Group by session with an expanded trace](img/timeline-view.png)
+The header of a group shows the value, the first utterance or the first type, the count and
+the time range. The `ungrouped` group shows `(no session) — misc traffic` in place of the
+utterance or the type. Each group starts open.
 
-![Mobile: Group by session with an expanded trace](img/timeline-view-mobile.png)
+![Desktop: the grouped view](img/timeline-view.png)
+
+![Mobile: the grouped view](img/timeline-view-mobile.png)
+
+## Inject panel
+
+The panel sends one message: a type, a `data` JSON object and a `context` JSON object. In
+service mode, the page posts to `/api/send`. In direct mode, it writes to the WebSocket.
+
+| Preset | `data` |
+|---|---|
+| `speak` | `{"utterance": "hello world", "lang": "en-US"}` |
+| `recognizer_loop:utterance` | `{"utterances": ["what time is it"], "lang": "en-US"}` |
+| `mycroft.mic.listen` | `{}` |
+| `mycroft.mic.mute` | `{}` |
+| `mycroft.stop` | `{}` |
+| `ovos.session.update` | `{}` |
+
+Select **attach the Session below** to put the session of the Session editor into
+`context.session`.
+
+![Desktop: the inject panel and the Session editor](img/inject-panel.png)
+
+![Mobile: the inject panel and the Session editor](img/inject-panel-mobile.png)
+
+## Session editor
+
+An OVOS client declares its session in each message, in `context.session`. The editor
+builds that object for the inject panel and the chat panel.
+
+| Field | Content |
+|---|---|
+| `session_id` | Any text |
+| `lang` | A list of fixed language tags |
+| `site_id` | Any text |
+| `system_unit` | `metric` or `imperial` |
+| `pipeline` | Matcher ids, separated by commas |
+| Advanced | A raw JSON object that goes on top of the fields above |
+
+For a language tag that is not in the list, write `lang` in **Advanced**. **Load session**
+fills the editor from a message. It keeps `lang` only when the list holds that exact tag.
 
 ## Chat panel
 
-The **Chat** button opens a side panel. There you chat with the assistant in
-text, straight from the monitor. Each browser session gets one stable session
-id. The panel shows the id at the bottom and keeps it across reloads, so
-multi-turn context and converse keep working.
+The panel works in service mode only. Each browser tab has one session id, which starts
+with `busmon-chat-`. The tab keeps it after a reload. When the Session editor has a value,
+the chat sends that session.
 
-Replies that belong to that session (`ovos.utterance.speak` or `speak`) render
-as bubbles. Everything else keeps flowing through the normal stream, where you
-watch the full pipeline handle your utterance.
+The chat sends `lang` `en-US`, unless the Session editor sets a different `lang`.
 
-When the [Session editor](#the-session-editor) is filled, chat sends every turn
-under that session instead of the default id. Set a `lang` or a `site_id` there
-to converse as a different device.
-
-Under each turn, a **trace** toggle shows the bus events that turn produced,
-built from captured traffic. Use it to see the pipeline handle one utterance
-without leaving the chat.
-
-Chat needs service mode. It posts to the `/api/chat` endpoint, which emits
-`recognizer_loop:utterance` shaped exactly like a real text client. The endpoint
-also accepts an optional `session` object, which it honors as declared.
-
-![Desktop: the Chat panel and the matching bus traffic](img/chat-panel.png)
-
-![Mobile: the Chat panel and the matching bus traffic](img/chat-panel-mobile.png)
-
-## Injecting messages
-
-The **Inject** panel sends an arbitrary message onto the bus: a type, a `data`
-JSON, and an optional `context` JSON. Inject works in both transport modes. In
-service mode, it posts to the `/api/send` endpoint, which validates the
-message and emits it through the bus client. In direct WebSocket mode, it
-sends the message straight over the WebSocket. Either way, the message comes
-back in the stream through the monitor's own listener. This gives you a full
-bus REPL for reproducing bugs.
-
-A **Preset** dropdown fills a common message type, such as `speak` or
-`recognizer_loop:utterance`, with a skeleton payload. You then edit and send.
-
-You can also replay from the log. Expand any row and use:
-
-- **Resend**: re-inject that exact message, with its original `data` and
-  `context`, onto the bus.
-- **Edit & send**: load that message into the Inject panel, so you tweak it
-  before sending.
-
-![Desktop: the Inject panel and the Session editor](img/inject-panel.png)
-
-![Mobile: the Inject panel and the Session editor](img/inject-panel-mobile.png)
-
-## The Session editor
-
-An OVOS session is stateless. The client declares it in each message, inside
-`context["session"]`. The **Session** panel builds one, so you can test how the
-core behaves under a given session.
-
-The typed fields are `session_id`, `lang`, `site_id`, `system_unit`, and
-`pipeline` (a comma-separated list of matcher ids). An **Advanced** box merges
-raw session JSON for any other field. To seed the editor from live traffic,
-click a `session=` value in a row, or use **Load session** on an expanded row.
-
-The **Session** applies in two places:
-
-- The Inject panel attaches it when you check **attach the Session below**.
-- The Chat panel sends every turn under it (see below).
-
-## HTTP API
-
-The API endpoints need authentication only when you configure it. Set
-`BUSMON_TOKEN`, or set `BUSMON_USERNAME` and `BUSMON_PASSWORD`. With no
-credentials set, the endpoints are open, and the service allows this on a
-loopback bind only. See the [README](../README.md) for the rules.
-
-| Endpoint | Description |
+| Message in the chat session | What the panel shows |
 |---|---|
-| `GET /api/status` | Service health, buffer stats, bus coordinates |
-| `GET /api/messages?since_id=N&limit=M` | Ring buffer contents |
-| `GET /api/stream` | SSE live tail |
-| `POST /api/send` | Inject `{type, data, context}` onto the bus |
-| `POST /api/chat` | Send `{utterance, lang, session_id}` as a text utterance |
-| `GET /api/export` | JSONL download of the full capture buffer |
+| `speak` or `ovos.utterance.speak` | The utterance, as a reply |
+| `complete_intent_failure` | `No response (complete_intent_failure)` |
+| `mycroft.skill.handler.complete`, with no reply before it | `(handled — no spoken reply)` |
+| None of them in the time limit, or before you send the next turn of that session | `no spoken reply received (the turn may have used a screen or media)` |
 
-A token travels as `?token=` on the URL or as an `Authorization: Bearer` header.
-The `?token=` form lets the SSE stream carry the token, which HTTP Basic cannot.
+A core that sends `ovos.intent.unmatched` sends `complete_intent_failure` only as a marked
+legacy copy. The service does not show that copy
+([What service mode changes](#what-service-mode-changes)). The panel then shows the text of
+the time limit.
 
-### `since_id` and `limit` on `/api/messages`
+The **trace** control below a turn lists the messages of that session since you sent the
+turn. The list stops at the time when you sent the next turn of that session. It compares
+the clock of the browser with the time stamps of the service. When the two clocks differ,
+the list can miss messages.
 
-`limit` keeps the **newest** `M` messages with id greater than `since_id`. It
-does not keep the oldest `M`. This serves the UI's one-shot backfill: on
-`since_id=0` it returns the most recent screenful, not the start of the
-buffer.
+![Desktop: the chat panel](img/chat-panel.png)
 
-A script that pages forward through history with a rising `since_id` can
-lose messages if it also sets `limit`: any message beyond the newest `M` in
-that window is dropped, not deferred to the next page. To page forward
-without loss, omit `limit`, or set it larger than the expected message count
-between polls.
+![Mobile: the chat panel](img/chat-panel-mobile.png)
+
+## What service mode changes
+
+Service mode does not show the frames exactly as they are on the bus:
+
+- `ovos-bus-client` sends a legacy copy of some topics and marks it. The service does not
+  show a marked copy.
+- The `session` part of a row is built by `ovos-bus-client`. It fills absent fields from the
+  configuration of the computer that runs the service.
+- For the `default` session, the `session` part shows the default session of the service,
+  not the object in the frame.
+- **Resend** sends the `session` part that the row shows.
+
+Use direct mode to see each frame and its session object as they are on the bus.
+
+## Limits
+
+| Limit | Value |
+|---|---|
+| Page buffer, **Keep N msgs** | 5000 messages |
+| Service buffer, `BUFFER_SIZE` | 2000 messages |
+| Queue of one live stream client | 500 messages |
+| Wait for a chat reply | 30 seconds |
+| Wait before a direct mode reconnect | 3 seconds |
+| Interval of the bus check for the red banner | 5 seconds |
+
+Each buffer and queue removes the oldest message first. The status bar shows the count of
+messages that the page removed.
 
 ---
-[← Tutorials](tutorials.md) · [Home](index.md) · [Troubleshooting →](troubleshooting.md)
+[← Tutorials](tutorials.md) · [Home](index.md) · [Next →](configuration.md)
