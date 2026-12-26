@@ -178,7 +178,8 @@ these values that it has: `context.ident`, `context.utterance_id`, the session i
 with none of them goes into the `ungrouped` group.
 
 The header of a group shows the value, the first utterance or the first type, the count and
-the time range. Each group starts open.
+the time range. The `ungrouped` group shows `(no session) — misc traffic` in place of the
+utterance or the type. Each group starts open.
 
 ![Desktop: the grouped view](img/timeline-view.png)
 
@@ -237,9 +238,15 @@ The chat sends `lang` `en-US`, unless the Session editor sets a different `lang`
 | `mycroft.skill.handler.complete`, with no reply before it | `(handled — no spoken reply)` |
 | None of them in the time limit | `no spoken reply received (the turn may have used a screen or media)` |
 
+A core that sends `ovos.intent.unmatched` sends `complete_intent_failure` only as a marked
+legacy copy. The service does not show that copy
+([What service mode changes](#what-service-mode-changes)). The panel then shows the text of
+the time limit.
+
 The **trace** control below a turn lists the messages of that session since you sent the
-turn. It compares the clock of the browser with the time stamps of the service. When the
-two clocks differ, the list can miss messages.
+turn. The list stops at the time when you sent the next turn of that session. It compares
+the clock of the browser with the time stamps of the service. When the two clocks differ,
+the list can miss messages.
 
 ![Desktop: the chat panel](img/chat-panel.png)
 

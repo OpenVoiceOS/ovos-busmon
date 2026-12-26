@@ -91,7 +91,8 @@ Check each item:
 ## The chat gets no reply
 
 **Cause.** No `speak` or `ovos.utterance.speak` with the session id of the chat arrived in
-30 seconds. A skill that uses a screen or media can give no spoken reply.
+30 seconds. A skill that uses a screen or media can give no spoken reply. An utterance that
+no intent matches (`ovos.intent.unmatched`) can also give no spoken reply.
 
 **Fix.** Click **trace** below the turn, or filter the log by the session id. The panel shows
 the session id below the text field.
